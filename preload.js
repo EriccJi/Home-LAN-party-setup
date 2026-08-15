@@ -3,7 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   loadData: () => ipcRenderer.invoke('data:load'),
   saveData: (data) => ipcRenderer.invoke('data:save', data),
-  scanGames: () => ipcRenderer.invoke('games:scan'),
+  scanGames: (deep) => ipcRenderer.invoke('games:scan', deep),
+  extractIcon: (p) => ipcRenderer.invoke('games:extractIcon', p),
   launchGame: (game, rawArgs) => ipcRenderer.invoke('games:launch', game, rawArgs),
   validateGame: (game) => ipcRenderer.invoke('games:validate', game),
   detectPaths: (game) => ipcRenderer.invoke('games:detectPaths', game),
@@ -16,5 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   hideToTray: () => ipcRenderer.send('app:hideToTray'),
   showWindow: () => ipcRenderer.send('app:show'),
   quit: () => ipcRenderer.send('app:quit'),
+  setBounds: (w, h) => ipcRenderer.send('app:setBounds', w, h),
+  toggleFullscreen: () => ipcRenderer.send('app:toggleFullscreen'),
   onLaunchError: (cb) => ipcRenderer.on('launch-error', (_e, msg) => cb(msg))
 });

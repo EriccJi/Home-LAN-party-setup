@@ -1,0 +1,48 @@
+<svg width="1280" height="320" viewBox="0 0 1280 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="家用网吧 Home Arcade banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14102a"/>
+      <stop offset="0.55" stop-color="#0d0f14"/>
+      <stop offset="1" stop-color="#101a30"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5b9c" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff5b9c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cdd9ff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <circle cx="220" cy="80" r="260" fill="url(#glowA)"/>
+  <circle cx="1080" cy="260" r="300" fill="url(#glowB)"/>
+
+  <!-- 装饰：游戏卡片群 -->
+  <g opacity="0.9">
+    <rect x="940" y="70" width="120" height="74" rx="14" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.14"/>
+    <rect x="1075" y="70" width="120" height="74" rx="14" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.14"/>
+    <rect x="1008" y="158" width="120" height="74" rx="14" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.14"/>
+  </g>
+
+  <text x="80" y="150" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="76" font-weight="800" fill="url(#title)">家用网吧</text>
+  <text x="82" y="200" font-family="'Segoe UI',system-ui,sans-serif" font-size="26" font-weight="600" fill="#9fb4ff">Home Arcade · 把全家的游戏收进一个毛玻璃界面</text>
+
+  <g font-family="'Segoe UI',system-ui,sans-serif" font-size="15" fill="#cdd9ff">
+    <rect x="82" y="232" width="150" height="34" rx="17" fill="#ffffff" opacity="0.07"/>
+    <text x="110" y="254">一键开玩</text>
+    <rect x="244" y="232" width="150" height="34" rx="17" fill="#ffffff" opacity="0.07"/>
+    <text x="268" y="254">游玩倒计时</text>
+    <rect x="406" y="232" width="150" height="34" rx="17" fill="#ffffff" opacity="0.07"/>
+    <text x="430" y="254">动态壁纸</text>
+    <rect x="568" y="232" width="150" height="34" rx="17" fill="#ffffff" opacity="0.07"/>
+    <text x="598" y="254">游玩统计</text>
+    <rect x="730" y="232" width="150" height="34" rx="17" fill="#ffffff" opacity="0.07"/>
+    <text x="752" y="254">9 种语言</text>
+  </g>
+</svg>

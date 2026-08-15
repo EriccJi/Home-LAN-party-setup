@@ -7,7 +7,8 @@ const state = {
   scanBusy: false,
   pendingGame: null,   // 待定时长的游戏
   timer: null,         // {remaining, total, gameId, interval, paused}
-  activeSession: null  // {gameId, plannedSec}
+  activeSession: null, // {gameId, plannedSec}
+  isFull: false        // 是否处于全屏
 };
 
 // ---------------- 初始化 ----------------
@@ -20,7 +21,13 @@ async function init() {
   renderRecent();
   renderAll();
   bindEvents();
-  window.api.onLaunchError((msg) => showMsg('启动失败', msg));
+  window.api.onLaunchError((msg) => showMsg(t('launch_fail'), msg));
+  // 应用已保存的语言
+  const savedLang = (state.data.settings && state.data.settings.language) || 'zh';
+  window.__lang = savedLang;
+  applyI18n();
+  const ls = document.getElementById('langSelect');
+  if (ls) ls.value = savedLang;
 }
 
 // ---------------- 壁纸 ----------------
@@ -115,7 +122,7 @@ function renderRecent() {
   const el = document.getElementById('recentList');
   el.innerHTML = list.length
     ? list.map(cardHtml).join('')
-    : '<div class="empty-tip">还没玩过，去「全部游戏」里挑一个吧。</div>';
+    : '<div class="empty-tip">' + t('recent_empty') + '</div>';
 }
 
 function renderAll() {
@@ -126,8 +133,8 @@ function renderAll() {
   el.innerHTML = games.length
     ? games.map(cardHtml).join('')
     : (state.data.games.length
-      ? '<div class="empty-tip">没找到名字里带「' + escapeHtml(state.filter.trim()) + '」的游戏。</div>'
-      : '<div class="empty-tip">这里还空着，点右上角「＋ 添加游戏」把游戏收进来。</div>');
+      ? '<div class="empty-tip">' + t('no_match', { q: escapeHtml(state.filter.trim()) }) + '</div>'
+      : '<div class="empty-tip">' + t('all_empty') + '</div>');
 }
 
 // ---------------- 启动游戏与计时 ----------------
@@ -195,14 +202,14 @@ function recordSession(gameId, seconds) {
 function openTimerModal() {
   if (!state.timer) return;
   updateTimerPill();
-  document.getElementById('btnTimerPause').textContent = state.timer.paused ? '恢复' : '暂停';
+  document.getElementById('btnTimerPause').textContent = state.timer.paused ? t('resume') : t('pause');
   show('modalTimer');
 }
 
 function togglePause() {
   if (!state.timer) return;
   state.timer.paused = !state.timer.paused;
-  document.getElementById('btnTimerPause').textContent = state.timer.paused ? '恢复' : '暂停';
+  document.getElementById('btnTimerPause').textContent = state.timer.paused ? t('resume') : t('pause');
   updateTimerPill();
 }
 
@@ -210,17 +217,17 @@ function editTimerMinutes() {
   const input = document.getElementById('editMin');
   const val = parseInt(input.value, 10);
   if (!val || val < 1 || val > 999) {
-    showMsg('时间不对', '请输入 1 到 999 之间的分钟数。');
+    showMsg(t('time_invalid'), t('time_invalid_text'));
     return;
   }
   if (!state.timer) return;
   state.timer.remaining = val * 60;
   state.timer.total = val * 60;
   state.timer.paused = false;
-  document.getElementById('btnTimerPause').textContent = '暂停';
+  document.getElementById('btnTimerPause').textContent = t('pause');
   input.value = '';
   updateTimerPill();
-  showMsg('已修改', `倒计时已改成 ${val} 分钟。`);
+  showMsg(t('time_edited'), t('time_edited_text', { n: val }));
 }
 
 function startCustomTime() {
@@ -243,7 +250,7 @@ function updateTimerPill() {
   const big = document.getElementById('timerBig');
   if (big) big.textContent = text;
   const stateEl = document.getElementById('timerState');
-  if (stateEl) stateEl.textContent = state.timer.paused ? '已暂停' : '进行中';
+  if (stateEl) stateEl.textContent = state.timer.paused ? t('paused') : t('running');
 }
 
 function fmtSeconds(sec) {
@@ -262,12 +269,13 @@ async function openAddModal() {
 
 async function doScan() {
   state.scanBusy = true;
-  document.getElementById('scanHint').textContent = '正在扫描电脑里已装的游戏，请稍等…';
+  const deep = document.getElementById('chkDeep') && document.getElementById('chkDeep').checked;
+  document.getElementById('scanHint').textContent = deep ? t('scanning_deep') : t('scanning');
   document.getElementById('scanHint').classList.remove('hidden');
   document.getElementById('scanList').innerHTML = '';
   hide('btnScanSave');
   try {
-    state.scan = await window.api.scanGames();
+    state.scan = await window.api.scanGames(deep);
     renderScan();
   } finally {
     state.scanBusy = false;
@@ -279,7 +287,7 @@ function renderScan() {
   const listEl = document.getElementById('scanList');
   const items = state.scan || [];
   if (!items.length) {
-    hint.textContent = '没有扫到游戏。可以切到「手动添加」，自己挑游戏的启动程序。';
+    hint.textContent = t('scan_empty');
     hint.classList.remove('hidden');
     listEl.innerHTML = '';
     return;
@@ -302,20 +310,25 @@ function renderScan() {
   show('btnScanSave');
 }
 
-function saveScanned() {
+async function saveScanned() {
   const checked = [...document.querySelectorAll('#scanList input:checked:not(:disabled)')];
-  if (!checked.length) { showMsg('没选中任何游戏', '先勾选几个游戏，再点「把勾选的收进来」。'); return; }
+  if (!checked.length) { showMsg(t('no_select'), t('no_select_text')); return; }
   const keys = new Set(checked.map((c) => c.closest('.scan-item').dataset.key));
   const items = (state.scan || []).filter((it) => keys.has(it.key));
   let added = 0;
   for (const it of items) {
     if (state.data.games.some((g) => g.key === it.key)) continue;
+    let iconPath = it.iconPath || null;
+    // exe 类游戏在加入时才提取图标（扫描阶段为了快不提取）
+    if (!iconPath && it.launchType === 'exe' && it.exePath) {
+      try { iconPath = (await window.api.extractIcon(it.exePath)) || null; } catch { iconPath = null; }
+    }
     state.data.games.push({
       id: crypto.randomUUID(),
       key: it.key,
       name: it.name,
       platform: it.platform,
-      iconPath: it.iconPath || null,
+      iconPath: iconPath,
       exePath: it.exePath || null,
       launchType: it.launchType,
       steamAppId: it.steamAppId || null,
@@ -323,24 +336,24 @@ function saveScanned() {
     });
     added++;
   }
-  if (!added) { showMsg('没有新增', '勾选的游戏都已经收进来了。'); return; }
+  if (!added) { showMsg(t('dup_added'), ''); return; }
   persist();
   closeModal('modalAdd');
   renderRecent();
   renderAll();
-  showMsg('收进来了', `成功把 ${added} 个游戏收进启动器。`);
+  showMsg(t('added_n', { n: added }), '');
 }
 
 async function saveManual() {
   const name = document.getElementById('mName').value.trim();
   const exe = document.getElementById('mExe').value.trim();
-  if (!name) { showMsg('还差个名字', '给这个游戏起个名字再保存。'); return; }
-  if (!exe) { showMsg('还差游戏程序', '点「选择…」挑出这个游戏的启动程序再保存。'); return; }
+  if (!name) { showMsg(t('no_name'), t('no_name_text')); return; }
+  if (!exe) { showMsg(t('no_exe'), t('no_exe_text')); return; }
   const platform = document.getElementById('mPlatform').value;
   const icon = document.getElementById('mIcon').value.trim() || null;
   const key = 'manual:' + exe.toLowerCase();
   if (state.data.games.some((g) => g.key === key)) {
-    showMsg('重复了', '这个游戏已经收进启动器了。'); return;
+    showMsg(t('dup_game'), t('dup_game_text')); return;
   }
   state.data.games.push({
     id: crypto.randomUUID(),
@@ -360,7 +373,7 @@ async function saveManual() {
   document.getElementById('mIcon').value = '';
   renderRecent();
   renderAll();
-  showMsg('收进来了', `「${name}」已经收进启动器，去「全部游戏」点它开玩吧。`);
+  showMsg(t('added_n', { n: 1 }), '');
 }
 
 // ---------------- 提示 ----------------
@@ -391,6 +404,7 @@ const fx = document.getElementById('fxCanvas');
 const fxCtx = fx.getContext('2d');
 let fxParticles = [];
 let fxRAF = null;
+const SAKURA_COLORS = ['#ffd6e7', '#ffc0d4', '#ff9ebb', '#ffb7c5', '#ffd0e0', '#ffe3ee'];
 
 function resizeFx() {
   const dpr = window.devicePixelRatio || 1;
@@ -400,45 +414,60 @@ function resizeFx() {
 }
 
 function burst(rect) {
-  const cols = ['#7aa2ff', '#5b8cff', '#ff7a9c', '#ffb35c', '#9b8cff', '#5be0c0'];
-  const count = 30;
+  const count = 28;
   for (let i = 0; i < count; i++) {
     const x = rect.left + Math.random() * rect.width;
     const y = rect.top + Math.random() * rect.height;
-    const ang = Math.random() * Math.PI * 2;
-    const sp = 2 + Math.random() * 5;
     fxParticles.push({
       x, y,
-      vx: Math.cos(ang) * sp,
-      vy: Math.sin(ang) * sp - 3.5,
-      size: 6 + Math.random() * 12,
-      color: cols[(Math.random() * cols.length) | 0],
+      vx: (Math.random() - 0.5) * 1.2,
+      vy: 0.6 + Math.random() * 1.4,
+      size: 10 + Math.random() * 10,
+      color: SAKURA_COLORS[(Math.random() * SAKURA_COLORS.length) | 0],
       life: 1,
-      rot: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 0.35
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.06,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.5 + Math.random() * 1.2
     });
   }
   if (!fxRAF) fxRAF = requestAnimationFrame(fxLoop);
 }
 
+function drawPetal(p) {
+  const s = p.size;
+  fxCtx.save();
+  fxCtx.translate(p.x, p.y);
+  fxCtx.rotate(p.rot);
+  fxCtx.globalAlpha = Math.max(0, p.life);
+  fxCtx.fillStyle = p.color;
+  // 樱花花瓣：两道贝塞尔曲线合成的叶片形
+  fxCtx.beginPath();
+  fxCtx.moveTo(0, -s * 0.5);
+  fxCtx.bezierCurveTo(s * 0.5, -s * 0.5, s * 0.5, s * 0.5, 0, s * 0.5);
+  fxCtx.bezierCurveTo(-s * 0.5, s * 0.5, -s * 0.5, -s * 0.5, 0, -s * 0.5);
+  fxCtx.fill();
+  // 中央淡淡的缺口高光，更像花瓣
+  fxCtx.globalAlpha = Math.max(0, p.life) * 0.45;
+  fxCtx.fillStyle = 'rgba(255,255,255,0.85)';
+  fxCtx.beginPath();
+  fxCtx.ellipse(0, 0, s * 0.12, s * 0.32, 0, 0, Math.PI * 2);
+  fxCtx.fill();
+  fxCtx.restore();
+}
+
 function fxLoop() {
   fxCtx.clearRect(0, 0, fx.width, fx.height);
-  const g = 0.28;
   for (const p of fxParticles) {
-    p.vy += g;
-    p.x += p.vx;
+    p.phase += 0.05;
+    p.x += p.vx + Math.sin(p.phase) * p.sway; // 左右摇摆飘落
     p.y += p.vy;
+    p.vy += 0.015;                            // 轻微加速下落
     p.rot += p.vr;
-    p.life -= 0.012;
-    fxCtx.save();
-    fxCtx.globalAlpha = Math.max(0, p.life);
-    fxCtx.translate(p.x, p.y);
-    fxCtx.rotate(p.rot);
-    fxCtx.fillStyle = p.color;
-    fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
-    fxCtx.restore();
+    p.life -= 0.006;                          // 缓慢淡出
+    drawPetal(p);
   }
-  fxParticles = fxParticles.filter((p) => p.life > 0 && p.y < window.innerHeight + 60);
+  fxParticles = fxParticles.filter((p) => p.life > 0 && p.y < window.innerHeight + 50);
   if (fxParticles.length) {
     fxRAF = requestAnimationFrame(fxLoop);
   } else {
@@ -476,8 +505,8 @@ function askDelete(id) {
   const game = state.data.games.find((g) => g.id === id);
   if (!game) return;
   deleteTarget = id;
-  document.getElementById('cfmTitle').textContent = `删除「${game.name}」？`;
-  document.getElementById('cfmText').textContent = '只是把它从启动器列表里删掉；游戏文件、存档都还在电脑里，不会被动到。';
+  document.getElementById('cfmTitle').textContent = t('confirm_delete', { name: game.name });
+  document.getElementById('cfmText').textContent = t('confirm_text');
   show('modalConfirm');
 }
 
@@ -594,7 +623,7 @@ function drawStatsChart(daySec) {
   ctx.clearRect(0, 0, W, H);
   const pad = 32;
   const max = Math.max(60, ...daySec);
-  const labels = ['6天前', '5天前', '4天前', '3天前', '前天', '昨天', '今天'];
+  const labels = ['day_6', 'day_5', 'day_4', 'day_3', 'day_2', 'day_1', 'day_0'].map((k) => t(k));
   const bw = (W - pad * 2) / 7;
   ctx.textAlign = 'center';
   for (let i = 0; i < 7; i++) {
@@ -619,7 +648,7 @@ function drawTopGames() {
     .sort((a, b) => b.sec - a.sec)
     .slice(0, 5);
   const el = document.getElementById('statsTop');
-  if (!arr.length) { el.innerHTML = '<div class="empty-tip">还没有游玩记录，去开玩一局就有了。</div>'; return; }
+  if (!arr.length) { el.innerHTML = '<div class="empty-tip">' + t('top_empty') + '</div>'; return; }
   el.innerHTML = arr.map((x, i) => `
     <div class="top-row">
       <span class="top-rank">${i + 1}</span>
@@ -677,7 +706,7 @@ function bindEvents() {
   document.getElementById('btnTimerPause').addEventListener('click', togglePause);
   document.getElementById('btnTimerEnd').addEventListener('click', () => {
     stopTimer();
-    showMsg('倒计时已结束', '本局倒计时已关闭，游戏不会受影响。');
+    showMsg(t('timer_ended'), t('timer_ended_text'));
   });
   document.getElementById('btnEditTime').addEventListener('click', editTimerMinutes);
   document.getElementById('editMin').addEventListener('keydown', (e) => { if (e.key === 'Enter') editTimerMinutes(); });
@@ -754,6 +783,62 @@ function bindEvents() {
     const p = await window.api.pickVideo();
     if (p) setWallpaper('video', p);
   });
+
+  // 语言切换
+  const langSel = document.getElementById('langSelect');
+  if (langSel) langSel.addEventListener('change', (e) => setLanguage(e.target.value));
+
+  // 窗口全屏切换按钮
+  const btnFs = document.getElementById('btnRestore');
+  btnFs.addEventListener('click', () => {
+    window.api.toggleFullscreen();
+    state.isFull = !state.isFull;
+    reflectFullscreen();
+  });
+
+  // 右下角拖拽缩放手柄
+  bindResizeGrip();
+}
+
+function bindResizeGrip() {
+  const grip = document.getElementById('resizeGrip');
+  if (!grip) return;
+  let startX = 0, startY = 0, startW = 0, startH = 0, dragging = false;
+  const MIN_W = 820, MIN_H = 560;
+  grip.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    startW = window.innerWidth; startH = window.innerHeight;
+    try { grip.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault();
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const w = Math.max(MIN_W, startW + (e.clientX - startX));
+    const h = Math.max(MIN_H, startH + (e.clientY - startY));
+    window.api.setBounds(w, h);
+  });
+  grip.addEventListener('pointerup', (e) => {
+    dragging = false;
+    try { grip.releasePointerCapture(e.pointerId); } catch {}
+  });
+  grip.addEventListener('pointercancel', () => { dragging = false; });
+}
+
+// 根据当前全屏状态刷新右上角按钮图标/提示与缩放手柄可见性
+function reflectFullscreen() {
+  const btn = document.getElementById('btnRestore');
+  if (!btn) return;
+  const grip = document.getElementById('resizeGrip');
+  if (state.isFull) {
+    btn.textContent = '⤡';
+    btn.setAttribute('title', t('fs_exit'));
+    if (grip) grip.style.display = 'none';
+  } else {
+    btn.textContent = '⤢';
+    btn.setAttribute('title', t('fs_enter'));
+    if (grip) grip.style.display = '';
+  }
 }
 
 init();

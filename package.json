@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder",
-    "pack": "electron-builder --dir"
+    "pack": "electron-builder --dir",
+    "lint": "node --check main.js && node --check preload.js && node --check renderer/app.js && node --check renderer/i18n.js"
   },
   "build": {
     "appId": "com.homecafe.launcher",

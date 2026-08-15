@@ -364,3 +364,59 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .top-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-min { color: var(--muted); font-size: 13px; }
 .center-text { text-align: center; }
+
+/* ---------- 可拖动标题栏 / 窗口缩放 ---------- */
+/* 只让左侧标题区域可拖动，避免覆盖右上角控制按钮 */
+.brand { -webkit-app-region: drag; }
+#search { -webkit-app-region: no-drag; }
+#topRight, #topRight button { -webkit-app-region: no-drag !important; }
+
+#btnRestore {
+  font-size: 18px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+#resizeGrip {
+  position: fixed; right: 3px; bottom: 3px; width: 22px; height: 22px;
+  z-index: 40; cursor: nwse-resize; -webkit-app-region: no-drag;
+}
+#resizeGrip::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px;
+  width: 11px; height: 11px;
+  border-right: 2px solid rgba(255, 255, 255, 0.38);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.38);
+  border-bottom-right-radius: 3px;
+}
+#resizeGrip:hover::after { border-color: rgba(255, 255, 255, 0.7); }
+
+/* ---------- 语言选择 ---------- */
+.settings-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 18px; padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border); border-radius: 12px;
+}
+.settings-row label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+#langSelect {
+  flex: 1; min-width: 0;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--card-border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px;
+  outline: none; font-family: inherit; cursor: pointer;
+}
+#langSelect:focus { border-color: var(--accent); }
+#langSelect option, #langSelect optgroup {
+  background: #1a1d2a;
+  color: var(--text);
+}
+
+/* ---------- 深度扫描勾选 ---------- */
+.deep-check {
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 0 2px; font-size: 13px; color: var(--muted); cursor: pointer;
+}
+.deep-check input { width: 16px; height: 16px; accent-color: var(--accent-strong); cursor: pointer; }
+
+/* ---------- 阿拉伯语（RTL）微调 ---------- */
+html[dir="rtl"] .brand { left: auto; right: 0; }
+html[dir="rtl"] #topRight { right: auto; left: 34px; }
+html[dir="rtl"] #resizeGrip { right: auto; left: 3px; cursor: nesw-resize; }

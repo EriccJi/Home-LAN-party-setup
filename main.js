@@ -258,11 +258,97 @@ async function scanEpic() {
   return out;
 }
 
-async function handleScan() {
+// 扫描 .exe 时跳过的目录 / 文件名（排除明显不是游戏的）
+const EXE_SKIP_DIR_RE = /windows|system32|syswow64|\$recycle|programdata[\\/]microsoft|common files|redistributable|vc_redist|microsoft visual|windowsapps|windows defender|windows mail|windows media|windows nt|windows photo|windows security|webview|edgecore|application data|node_modules|windows\.?net|dosdevices/i;
+const EXE_SKIP_NAME_RE = /unins|卸载|setup|installer|crashsender|vcredist|redist|patcher|update|c\+\+|dotnet|dxsetup|vc_runtime|driver|dpinst|node|python|java|jre\b|chrome|edge|firefox|steam|epicgameslauncher|battle\.?net|wegame|腾讯会议|qq\.exe|everything|potplayer|vlc|obs|thunder|迅雷|wechat|微信|wps|office|钉钉|企业微信|qq音乐|网易云|酷狗|爱奇艺|优酷|腾讯视频|百度|360|向日葵/i;
+
+function steamLibraries(steamPath) {
+  const out = [];
+  const vf = path.join(steamPath, 'steamapps', 'libraryfolders.vdf');
+  try {
+    const txt = fs.readFileSync(vf, 'utf8');
+    const re = /"path"\s+"([^"]+)"/g;
+    let m;
+    while ((m = re.exec(txt))) out.push(m[1].replace(/\\\\/g, '\\'));
+  } catch {}
+  out.push(path.join(steamPath, 'steamapps', 'common'));
+  return out;
+}
+
+function getFixedDrives() {
+  const out = [];
+  for (let c = 65; c <= 90; c++) {
+    const d = String.fromCharCode(c) + ':';
+    try { if (fs.existsSync(d + '\\')) out.push(d + '\\'); } catch {}
+  }
+  const sys = (process.env.SystemDrive || 'C:').replace(/\\/g, '') + '\\';
+  if (!out.includes(sys)) out.unshift(sys);
+  return out;
+}
+
+// 递归收集目录下的 .exe（带跳过规则、数量与超时上限）
+async function walkExes(root, acc, ctx) {
+  if (acc.length >= ctx.max || Date.now() > ctx.deadline) return;
+  let entries;
+  try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (acc.length >= ctx.max || Date.now() > ctx.deadline) return;
+    const full = path.join(root, e.name);
+    ctx.scanned++;
+    if (e.isDirectory()) {
+      if (EXE_SKIP_DIR_RE.test(full)) continue;
+      await walkExes(full, acc, ctx);
+    } else if (e.isFile() && /\.exe$/i.test(e.name)) {
+      if (EXE_SKIP_NAME_RE.test(e.name)) continue;
+      acc.push(full);
+    }
+  }
+}
+
+async function handleScan(deep) {
   const data = loadData();
   const owned = new Set(data.games.map((g) => g.key));
   const [shortcuts, steam, epic] = await Promise.all([scanShortcuts(), scanSteam(), scanEpic()]);
-  const all = [...shortcuts, ...steam, ...epic];
+
+  const exes = [];
+  const roots = [];
+  if (process.env.ProgramFiles) roots.push(process.env.ProgramFiles);
+  if (process.env['ProgramFiles(x86)']) roots.push(process.env['ProgramFiles(x86)']);
+  const steamPath = await regQuery('HKCU\\Software\\Valve\\Steam', 'SteamPath');
+  if (steamPath) steamLibraries(steamPath).forEach((p) => { if (fs.existsSync(p)) roots.push(p); });
+  // 常见游戏安装盘
+  ['C:\\Games', 'C:\\ProgramData\\Battle.net', 'D:\\Games', 'D:\\Steam'].forEach((p) => { if (fs.existsSync(p)) roots.push(p); });
+
+  const ctx = {
+    max: deep ? 2500 : 1200,
+    scanned: 0,
+    scanCap: deep ? 300000 : 90000,
+    deadline: Date.now() + (deep ? 110000 : 40000)
+  };
+  for (const r of roots) {
+    if (Date.now() > ctx.deadline) break;
+    await walkExes(r, exes, ctx);
+  }
+  if (deep) {
+    for (const d of getFixedDrives()) {
+      if (Date.now() > ctx.deadline) break;
+      await walkExes(d, exes, ctx);
+    }
+  }
+
+  const exeCandidates = exes.map((exe) => ({
+    key: 'exe:' + exe.toLowerCase(),
+    name: path.basename(exe).replace(/\.exe$/i, ''),
+    platform: detectPlatform(exe),
+    iconPath: null,
+    exePath: exe,
+    launchType: 'exe',
+    steamAppId: null,
+    epicAppName: null,
+    alreadyAdded: false
+  }));
+
+  const all = [...shortcuts, ...steam, ...epic, ...exeCandidates];
   const seen = new Set();
   const merged = [];
   for (const item of all) {
@@ -435,7 +521,10 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
-    fullscreen: !SMOKE,
+    frame: false,
+    resizable: true,
+    minWidth: 820,
+    minHeight: 560,
     show: !SMOKE,
     backgroundColor: '#0d0f14',
     autoHideMenuBar: true,
@@ -465,7 +554,7 @@ function createWindow() {
 
 ipcMain.handle('data:load', () => loadData());
 ipcMain.handle('data:save', (_e, data) => saveData(data));
-ipcMain.handle('games:scan', () => handleScan());
+ipcMain.handle('games:scan', (_e, deep) => handleScan(!!deep));
 ipcMain.handle('games:launch', (_e, game, rawArgs) => launchGame(game, rawArgs));
 ipcMain.handle('games:validate', (_e, game) => validateGame(game));
 ipcMain.handle('games:detectPaths', (_e, game) => detectPaths(game));
@@ -478,6 +567,19 @@ ipcMain.on('app:minimize', () => { if (mainWindow && !mainWindow.isDestroyed()) 
 ipcMain.on('app:hideToTray', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide(); });
 ipcMain.on('app:show', () => showMainWindow());
 ipcMain.on('app:quit', () => app.quit());
+ipcMain.on('app:setBounds', (_e, w, h) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const ww = Math.max(820, Math.min(4000, parseInt(w, 10) || 820));
+    const hh = Math.max(560, Math.min(3000, parseInt(h, 10) || 560));
+    mainWindow.setSize(ww, hh, false);
+  }
+});
+ipcMain.on('app:toggleFullscreen', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  }
+});
+ipcMain.handle('games:extractIcon', (_e, filePath) => extractExeIcon(filePath));
 ipcMain.handle('dialog:pickWallpaper', () => pickAndCopy('wallpapers', [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] }], '选择一张图片当壁纸'));
 ipcMain.handle('dialog:pickIcon', () => pickAndCopy('icons', [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'ico', 'webp', 'bmp'] }], '选择游戏图标图片'));
 ipcMain.handle('dialog:pickVideo', () => pickAndCopy('wallpapers', [{ name: '视频', extensions: ['mp4', 'webm', 'mov', 'mkv'] }], '选择一个视频当动态壁纸'));
