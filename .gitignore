@@ -1,0 +1,14 @@
+# 依赖
+node_modules/
+
+# 打包产物（electron-builder 输出，体积大且不计入源码）
+dist/
+dist-portable/
+
+# 运行时日志
+*.log
+Log.txt
+ps.log
+
+# 运行时用户数据（游戏列表、游玩记录等，仅存于本机）
+userData/

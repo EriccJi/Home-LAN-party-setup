@@ -1,0 +1,366 @@
+:root {
+  --text: #eef1f7;
+  --muted: rgba(238, 241, 247, 0.55);
+  --card: rgba(255, 255, 255, 0.07);
+  --card-border: rgba(255, 255, 255, 0.13);
+  --accent: #7aa2ff;
+  --accent-strong: #5b8cff;
+  --radius: 18px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: var(--text);
+  background: #0d0f14;
+  user-select: none;
+}
+
+/* ---------- 壁纸层 ---------- */
+#wallpaper {
+  position: fixed; inset: 0; z-index: 0;
+  background-size: cover; background-position: center;
+  transition: background-image 0.4s ease;
+}
+.wall-w1 { background: radial-gradient(120% 90% at 20% 0%, #2b1b5e 0%, #14102a 45%, #0d0f14 100%); }
+.wall-w2 { background: radial-gradient(100% 80% at 85% 10%, rgba(255, 90, 130, 0.35) 0%, rgba(60, 10, 30, 0.6) 40%, #0d0f14 100%); }
+.wall-w3 { background: radial-gradient(110% 90% at 15% 85%, rgba(40, 220, 170, 0.28) 0%, rgba(12, 40, 34, 0.7) 45%, #0d0f14 100%); }
+.wall-w4 { background: linear-gradient(160deg, #101a30 0%, #0d1220 55%, #0a0d16 100%); }
+
+/* ---------- 动态视频背景 ---------- */
+.bg-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 0;
+}
+
+/* ---------- 粒子破碎画布 ---------- */
+.fx-canvas {
+  position: fixed; inset: 0; z-index: 60;
+  pointer-events: none;
+}
+
+#wallpaper::after {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(8, 10, 16, 0.35);
+}
+
+/* ---------- 布局 ---------- */
+#app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; padding: 28px 40px 22px; }
+
+header {
+  position: relative;
+  display: flex; align-items: center; gap: 20px;
+  padding-bottom: 22px;
+}
+.brand {
+  position: absolute; left: 0;
+  font-size: 30px; font-weight: 800; letter-spacing: 2px;
+  text-shadow: 0 2px 18px rgba(90, 140, 255, 0.45);
+  white-space: nowrap;
+}
+#search {
+  flex: 1; max-width: 640px; margin: 0 auto;
+  font-size: 18px; color: var(--text);
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: 999px; padding: 13px 26px; outline: none;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#search::placeholder { color: var(--muted); }
+#search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(122, 162, 255, 0.18); }
+
+/* ---------- 右上角控制条 ---------- */
+#topRight {
+  position: fixed; top: 24px; right: 34px; z-index: 30;
+  display: flex; align-items: center; gap: 12px;
+}
+.btn.quit {
+  width: 46px; height: 46px; padding: 0; border-radius: 50%;
+  font-size: 17px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(16, 18, 28, 0.6); color: var(--muted);
+  flex: 0 0 auto;
+}
+.btn.quit:hover {
+  color: #fff; border-color: rgba(255, 120, 120, 0.65);
+  background: rgba(255, 90, 90, 0.2);
+}
+
+main { flex: 1; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+main::-webkit-scrollbar { width: 8px; }
+main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+
+section { margin-bottom: 30px; }
+h2 {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  letter-spacing: 3px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+h2::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+footer { display: flex; justify-content: space-between; align-items: center; padding-top: 16px; }
+
+/* ---------- 游戏卡片 ---------- */
+.recent-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.game-card {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  padding: 16px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.del-btn {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--card-border); cursor: pointer;
+  background: rgba(10, 12, 20, 0.78); color: rgba(255, 255, 255, 0.9);
+  font-size: 12px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s, background 0.15s;
+}
+.game-card:hover .del-btn { opacity: 1; }
+.del-btn:hover { background: rgba(255, 90, 90, 0.9); color: #fff; }
+.info-btn {
+  position: absolute; top: 8px; right: 40px; z-index: 2;
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--card-border); cursor: pointer;
+  background: rgba(10, 12, 20, 0.78); color: rgba(255, 255, 255, 0.9);
+  font-size: 13px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.15s, background 0.15s;
+}
+.game-card:hover .info-btn { opacity: 1; }
+.info-btn:hover { background: rgba(122, 162, 255, 0.9); color: #fff; }
+.game-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(122, 162, 255, 0.55);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(122, 162, 255, 0.12);
+}
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+
+.game-card .icon {
+  width: 100%; aspect-ratio: 16 / 10;
+  border-radius: 12px; overflow: hidden; position: relative;
+  background: rgba(255, 255, 255, 0.05);
+  margin-bottom: 12px;
+}
+.game-card .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.game-card .icon .letter {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px; font-weight: 800; color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(140deg, rgba(122,162,255,0.35), rgba(255,120,160,0.25));
+}
+.game-card .name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-card .meta { font-size: 12px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.recent-row .game-card { width: 210px; flex: 0 0 210px; }
+
+.empty-tip { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  border: none; border-radius: 999px; cursor: pointer;
+  font-size: 14px; font-weight: 600; color: var(--text);
+  background: var(--card); border: 1px solid var(--card-border);
+  padding: 11px 22px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.15s, background 0.2s, border-color 0.2s;
+  font-family: inherit;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.primary { background: linear-gradient(135deg, #5b8cff, #7a5bff); border-color: transparent; box-shadow: 0 6px 22px rgba(91, 140, 255, 0.35); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { background: linear-gradient(135deg, #ff5b5b, #ff7a5b); border-color: transparent; box-shadow: 0 6px 22px rgba(255, 91, 91, 0.35); }
+.btn.danger:hover { filter: brightness(1.08); }
+.btn.ghost:hover { border-color: rgba(122, 162, 255, 0.55); background: rgba(122, 162, 255, 0.12); }
+.btn.big { font-size: 17px; padding: 15px 30px; }
+.btn.small { padding: 7px 14px; font-size: 13px; }
+
+/* ---------- 倒计时 ---------- */
+.timer-pill {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(16, 18, 28, 0.72);
+  border: 1px solid rgba(255, 150, 90, 0.5);
+  border-radius: 999px; padding: 10px 20px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  font-size: 14px; color: var(--text);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+.timer-pill:hover { border-color: rgba(255, 180, 110, 0.85); box-shadow: 0 8px 34px rgba(255, 150, 90, 0.22); }
+.timer-pill .dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #ffb35c; box-shadow: 0 0 12px #ffb35c;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.timer-pill b { font-size: 18px; color: #ffb35c; font-variant-numeric: tabular-nums; margin-left: 4px; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ---------- 模态 ---------- */
+.modal-mask {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(5, 7, 12, 0.6);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  width: 460px; max-width: 92vw; max-height: 86vh; overflow-y: auto;
+  background: rgba(22, 25, 38, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px; padding: 30px 32px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: pop 0.22s ease;
+}
+.modal.wide { width: 640px; }
+.modal.small { width: 400px; }
+@keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal h3 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+.modal .muted { color: var(--muted); font-size: 14px; margin-bottom: 18px; line-height: 1.6; }
+.modal .small { font-size: 12px; }
+
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-head h3 { margin-bottom: 0; }
+.btn.icon-close {
+  width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--muted); border-color: transparent;
+}
+.btn.icon-close:hover {
+  color: #fff; background: rgba(255, 90, 90, 0.18); border-color: rgba(255, 120, 120, 0.5);
+}
+
+.time-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+#btnPlayNow { width: 100%; }
+
+.custom-time, .timer-edit {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+}
+.custom-time label, .timer-edit label {
+  display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px;
+}
+.custom-time input, .timer-edit input {
+  flex: 1; min-width: 0;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--card-border);
+  border-radius: 10px; padding: 11px 14px; color: var(--text); font-size: 15px; outline: none; font-family: inherit;
+}
+.custom-time input:focus, .timer-edit input:focus { border-color: var(--accent); }
+.custom-time input::-webkit-outer-spin-button,
+.custom-time input::-webkit-inner-spin-button,
+.timer-edit input::-webkit-outer-spin-button,
+.timer-edit input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ---------- 倒计时管理弹窗 ---------- */
+.timer-modal { width: 420px; text-align: center; }
+.timer-modal .modal-head { justify-content: center; position: relative; margin-bottom: 16px; }
+.timer-modal .modal-head h3 { margin-bottom: 0; }
+.timer-modal .icon-close { position: absolute; right: 0; }
+.timer-big {
+  font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: #ffb35c; text-shadow: 0 0 30px rgba(255, 179, 92, 0.35);
+  margin: 10px 0 6px; letter-spacing: 2px;
+}
+.timer-state { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+.timer-actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 22px; }
+.timer-actions .btn { flex: 1; }
+
+.close-options { display: flex; flex-direction: column; gap: 10px; }
+.close-options .btn { width: 100%; padding: 13px; font-size: 15px; }
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row.right { justify-content: flex-end; margin-top: 18px; }
+.row.center { justify-content: center; margin-top: 18px; }
+.hidden { display: none !important; }
+
+/* ---------- 添加游戏 ---------- */
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.tab {
+  border: 1px solid var(--card-border); background: transparent; color: var(--muted);
+  border-radius: 999px; padding: 8px 20px; font-size: 14px; cursor: pointer; font-family: inherit;
+}
+.tab.active { color: #fff; background: rgba(122, 162, 255, 0.18); border-color: var(--accent); }
+
+.scan-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+.scan-item {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent; border-radius: 12px; padding: 9px 14px;
+}
+.scan-item:hover { border-color: var(--card-border); }
+.scan-item .letter {
+  width: 38px; height: 38px; border-radius: 9px; flex: 0 0 38px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 17px;
+  background: linear-gradient(140deg, rgba(122,162,255,0.35), rgba(255,120,160,0.25));
+  overflow: hidden;
+}
+.scan-item .letter img { width: 100%; height: 100%; object-fit: cover; }
+.scan-item .sinfo { flex: 1; min-width: 0; }
+.scan-item .sname { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scan-item .splat { font-size: 12px; color: var(--muted); }
+.scan-item input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent-strong); cursor: pointer; }
+.scan-item.disabled { opacity: 0.45; }
+.scan-item.disabled input { cursor: not-allowed; }
+
+#tabManual label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+#tabManual input[type=text], #tabManual select {
+  width: 100%; margin-top: 6px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--card-border);
+  border-radius: 10px; padding: 11px 14px; color: var(--text); font-size: 14px; outline: none; font-family: inherit;
+}
+#tabManual input:focus { border-color: var(--accent); }
+#tabManual .row input { flex: 1; }
+
+/* ---------- 壁纸设置 ---------- */
+.wall-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 6px; }
+.wall-item { cursor: pointer; text-align: center; font-size: 13px; color: var(--muted); }
+.wall-item .thumb {
+  height: 84px; border-radius: 14px; margin-bottom: 8px;
+  border: 2px solid transparent; transition: border-color 0.2s;
+}
+.wall-item:hover .thumb { border-color: var(--accent); }
+
+/* ---------- 游戏详情弹窗 ---------- */
+.game-detail { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+.detail-row { display: flex; flex-direction: column; gap: 8px; }
+.detail-row .label { font-size: 13px; color: var(--muted); }
+.detail-row .value { font-size: 15px; font-weight: 600; }
+.detail-row .row input {
+  flex: 1; min-width: 0;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--card-border);
+  border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; font-family: inherit;
+}
+.detail-row .row input:focus { border-color: var(--accent); }
+.detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.detail-actions .btn { flex: 1; min-width: 130px; }
+#gameMsg { color: #5be0c0; }
+
+/* ---------- 游玩统计 ---------- */
+.stats-summary { display: flex; gap: 14px; margin-bottom: 8px; }
+.stat-card {
+  flex: 1; text-align: center; padding: 16px 10px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); border-radius: 14px;
+}
+.stat-num { font-size: 34px; font-weight: 800; color: #ffb35c; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.stats-h { font-size: 15px; font-weight: 600; margin: 18px 0 12px; color: var(--text); }
+#statsChart { width: 100%; height: auto; background: rgba(255, 255, 255, 0.03); border-radius: 12px; padding: 4px; }
+.stats-top { display: flex; flex-direction: column; gap: 8px; }
+.top-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+.top-rank { width: 24px; height: 24px; border-radius: 50%; background: rgba(122, 162, 255, 0.25); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
+.top-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-min { color: var(--muted); font-size: 13px; }
+.center-text { text-align: center; }

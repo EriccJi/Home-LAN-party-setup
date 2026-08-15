@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>家用网吧</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="wallpaper" class="wall-w1">
+    <video id="bgVideo" class="bg-video hidden" autoplay muted loop playsinline></video>
+  </div>
+
+  <canvas id="fxCanvas" class="fx-canvas"></canvas>
+
+  <div id="app">
+    <header>
+      <div class="brand">家用网吧</div>
+      <input id="search" type="text" placeholder="搜索游戏…" autocomplete="off">
+    </header>
+
+    <main>
+      <section id="recentSection">
+        <h2>最近玩过</h2>
+        <div id="recentList" class="recent-row"></div>
+      </section>
+
+      <section id="allSection">
+        <h2>全部游戏</h2>
+        <div id="allList" class="game-grid"></div>
+      </section>
+    </main>
+
+    <footer>
+      <button id="btnStats" class="btn ghost">游玩统计</button>
+      <button id="btnSettings" class="btn ghost">设置</button>
+    </footer>
+  </div>
+
+  <!-- 右上角控制条：添加游戏 / 倒计时 / 最小化 / 关闭 -->
+  <div id="topRight">
+    <button id="btnAdd" class="btn primary">＋ 添加游戏</button>
+    <div id="timerPill" class="timer-pill hidden" title="点击查看倒计时详情">
+      <span class="dot"></span> 本局剩余 <b id="timerText">00:00</b>
+    </div>
+    <button id="btnMin" class="btn quit" title="最小化到任务栏">—</button>
+    <button id="btnQuit" class="btn quit" title="关闭窗口（可后台运行）">✕</button>
+  </div>
+
+  <!-- 关闭方式选择 -->
+  <div id="modalClose" class="modal-mask hidden">
+    <div class="modal small">
+      <h3>要关掉窗口吗？</h3>
+      <p class="muted">游戏计时和到点提醒都不会停，随时能回来。</p>
+      <div class="close-options">
+        <button id="btnCloseBg" class="btn primary">后台运行（缩到右下角小图标）</button>
+        <button id="btnCloseMin" class="btn ghost">最小化（留在任务栏）</button>
+        <button id="btnCloseQuit" class="btn ghost">完全退出（关掉计时和提醒）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认 -->
+  <div id="modalConfirm" class="modal-mask hidden">
+    <div class="modal small">
+      <h3 id="cfmTitle">确认删除</h3>
+      <p id="cfmText" class="muted"></p>
+      <div class="row right">
+        <button id="btnCfmCancel" class="btn ghost">取消</button>
+        <button id="btnCfmOk" class="btn danger">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次开玩：定时长 -->
+  <div id="modalTime" class="modal-mask hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>这次玩多久？</h3>
+        <button id="btnTimeCancel" class="btn icon-close" title="取消">✕</button>
+      </div>
+      <div class="time-options">
+        <button class="btn big" data-min="5">5 分钟</button>
+        <button class="btn big" data-min="15">15 分钟</button>
+        <button class="btn big" data-min="30">30 分钟</button>
+        <button class="btn big" data-min="60">60 分钟</button>
+      </div>
+      <div class="custom-time">
+        <label>自定义时长</label>
+        <div class="row">
+          <input id="customMin" type="number" min="1" max="999" placeholder="输入分钟数">
+          <button id="btnCustomTime" class="btn primary">就定这个时长</button>
+        </div>
+      </div>
+      <button id="btnPlayNow" class="btn ghost">直接开，不定时</button>
+    </div>
+  </div>
+
+  <!-- 倒计时管理弹窗 -->
+  <div id="modalTimer" class="modal-mask hidden">
+    <div class="modal timer-modal">
+      <div class="modal-head">
+        <h3>本局倒计时</h3>
+        <button id="btnTimerClose" class="btn icon-close" title="关闭窗口">✕</button>
+      </div>
+      <div class="timer-big" id="timerBig">00:00</div>
+      <div class="timer-state" id="timerState">进行中</div>
+      <div class="timer-actions">
+        <button id="btnTimerPause" class="btn big">暂停</button>
+        <button id="btnTimerEnd" class="btn danger big">结束倒计时</button>
+      </div>
+      <div class="timer-edit">
+        <label>修改剩余时间</label>
+        <div class="row">
+          <input id="editMin" type="number" min="1" max="999" placeholder="输入新的分钟数">
+          <button id="btnEditTime" class="btn primary">保存生效</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 到点提醒 -->
+  <div id="modalTimeUp" class="modal-mask hidden">
+    <div class="modal">
+      <h3>⏰ 时间到了</h3>
+      <p class="muted">说好的时间到啦，该歇一会儿了。</p>
+      <div class="row">
+        <button id="btnPlus10" class="btn primary">再玩 10 分钟</button>
+        <button id="btnTimeUpClose" class="btn ghost">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加游戏 -->
+  <div id="modalAdd" class="modal-mask hidden">
+    <div class="modal wide">
+      <h3>添加游戏</h3>
+      <div class="tabs">
+        <button class="tab active" data-tab="scan">自动扫描</button>
+        <button class="tab" data-tab="manual">手动添加</button>
+      </div>
+      <div id="tabScan" class="tab-body">
+        <p id="scanHint" class="muted small">正在扫描电脑里已装的游戏…</p>
+        <div id="scanList" class="scan-list"></div>
+        <div class="row right"><button id="btnScanSave" class="btn primary hidden">把勾选的收进来</button></div>
+      </div>
+      <div id="tabManual" class="tab-body hidden">
+        <label>游戏名 <input id="mName" type="text" placeholder="比如：我的世界"></label>
+        <label>平台
+          <select id="mPlatform">
+            <option>其他</option><option>Steam</option><option>Epic</option><option>战网</option><option>WeGame</option><option>拳头</option><option>米哈游</option><option>网易</option><option>腾讯</option><option>本地</option>
+          </select>
+        </label>
+        <label>图标（不选就用名字当图标）
+          <div class="row"><input id="mIcon" type="text" placeholder="可选的" readonly><button id="btnPickIcon" class="btn ghost">选图片</button></div>
+        </label>
+        <label>游戏启动程序
+          <div class="row"><input id="mExe" type="text" placeholder="点右边选游戏的 exe 文件"><button id="btnPickExe" class="btn ghost">选择…</button></div>
+        </label>
+        <div class="row right"><button id="btnManualSave" class="btn primary">保存</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置：壁纸 -->
+  <div id="modalSettings" class="modal-mask hidden">
+    <div class="modal">
+      <h3>设置 · 壁纸</h3>
+      <div class="wall-grid">
+        <div class="wall-item" data-wall="w1"><div class="thumb wall-w1"></div><span>暗夜极光</span></div>
+        <div class="wall-item" data-wall="w2"><div class="thumb wall-w2"></div><span>赛博霓虹</span></div>
+        <div class="wall-item" data-wall="w3"><div class="thumb wall-w3"></div><span>霓虹森林</span></div>
+        <div class="wall-item" data-wall="w4"><div class="thumb wall-w4"></div><span>石墨深蓝</span></div>
+      </div>
+      <div class="row center">
+        <button id="btnPickWallpaper" class="btn primary">选电脑里的图片当壁纸</button>
+        <button id="btnPickVideo" class="btn ghost">选视频当动态壁纸</button>
+      </div>
+      <p class="muted small center-text" id="videoHint"></p>
+    </div>
+  </div>
+
+  <!-- 游戏详情 -->
+  <div id="modalGame" class="modal-mask hidden">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3 id="gameTitle">游戏详情</h3>
+        <button id="btnGameClose" class="btn icon-close" title="关闭">✕</button>
+      </div>
+      <div class="game-detail">
+        <div class="detail-row">
+          <span class="label">平台</span>
+          <span id="gPlatform" class="value">—</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">启动参数</span>
+          <div class="row">
+            <input id="gArgs" type="text" placeholder="如 -windowed -dx11（可选，解决兼容/分辨率问题）">
+            <button id="btnSaveArgs" class="btn ghost">保存</button>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="label">存档位置</span>
+          <div class="row">
+            <input id="gSave" type="text" placeholder="存档文件夹路径（可选）">
+            <button id="btnDetectPaths" class="btn ghost">自动探测</button>
+            <button id="btnOpenSave" class="btn ghost">打开</button>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="label">截图位置</span>
+          <div class="row">
+            <input id="gShot" type="text" placeholder="截图文件夹路径（可选）">
+            <button id="btnOpenShot" class="btn ghost">打开</button>
+          </div>
+        </div>
+      </div>
+      <div class="detail-actions">
+        <button id="btnValidate" class="btn ghost">验证游戏完整性</button>
+        <button id="btnOpenInstall" class="btn ghost">打开安装位置</button>
+        <button id="btnGameDelete" class="btn danger">从启动器删除</button>
+      </div>
+      <p class="muted small" id="gameMsg"></p>
+    </div>
+  </div>
+
+  <!-- 游玩统计 -->
+  <div id="modalStats" class="modal-mask hidden">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3>游玩统计</h3>
+        <button id="btnStatsClose" class="btn icon-close" title="关闭">✕</button>
+      </div>
+      <div class="stats-summary">
+        <div class="stat-card">
+          <div class="stat-num" id="statWeek">0</div>
+          <div class="stat-label">本周游玩（分钟）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">累计游玩（分钟）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statSessions">0</div>
+          <div class="stat-label">开玩次数</div>
+        </div>
+      </div>
+      <h4 class="stats-h">本周每日时长</h4>
+      <canvas id="statsChart" width="560" height="180"></canvas>
+      <h4 class="stats-h">最常玩的游戏</h4>
+      <div id="statsTop" class="stats-top"></div>
+    </div>
+  </div>
+
+  <!-- 提示 -->
+  <div id="modalMsg" class="modal-mask hidden">
+    <div class="modal small">
+      <h3 id="msgTitle">提示</h3>
+      <p id="msgText" class="muted"></p>
+      <div class="row center"><button id="btnMsgOk" class="btn primary">好的</button></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "name": "home-internet-cafe",
+  "productName": "家用网吧",
+  "version": "1.0.0",
+  "description": "家用网吧游戏启动器：收纳电脑里各平台的游戏，点一下就能开玩",
+  "main": "main.js",
+  "author": "家用网吧",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "pack": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "com.homecafe.launcher",
+    "productName": "家用网吧",
+    "copyright": "Copyright © 2026 家用网吧",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "家用网吧"
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^26.15.3"
+  }
+}
