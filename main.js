@@ -305,19 +305,42 @@ async function walkExes(root, acc, ctx) {
   }
 }
 
-async function handleScan(deep) {
+async function handleScan(opts = {}) {
+  const { deep = false, drive = '' } = (opts && typeof opts === 'object') ? opts : { deep: !!opts };
+  const selectedDrive = (drive || '').toUpperCase().replace(/[:\\\s]/g, '');
+
   const data = loadData();
   const owned = new Set(data.games.map((g) => g.key));
   const [shortcuts, steam, epic] = await Promise.all([scanShortcuts(), scanSteam(), scanEpic()]);
 
   const exes = [];
   const roots = [];
-  if (process.env.ProgramFiles) roots.push(process.env.ProgramFiles);
-  if (process.env['ProgramFiles(x86)']) roots.push(process.env['ProgramFiles(x86)']);
+  function maybePush(p) { if (p && fs.existsSync(p)) roots.push(p); }
+
+  if (selectedDrive) {
+    maybePush(`${selectedDrive}:\\Program Files`);
+    maybePush(`${selectedDrive}:\\Program Files (x86)`);
+    maybePush(`${selectedDrive}:\\Games`);
+    maybePush(`${selectedDrive}:\\Steam`);
+    maybePush(`${selectedDrive}:\\SteamLibrary`);
+    maybePush(`${selectedDrive}:\\ProgramData\\Battle.net`);
+  } else {
+    if (process.env.ProgramFiles) maybePush(process.env.ProgramFiles);
+    if (process.env['ProgramFiles(x86)']) maybePush(process.env['ProgramFiles(x86)']);
+    ['C:\\Games', 'C:\\ProgramData\\Battle.net', 'D:\\Games', 'D:\\Steam'].forEach(maybePush);
+  }
   const steamPath = await regQuery('HKCU\\Software\\Valve\\Steam', 'SteamPath');
-  if (steamPath) steamLibraries(steamPath).forEach((p) => { if (fs.existsSync(p)) roots.push(p); });
-  // 常见游戏安装盘
-  ['C:\\Games', 'C:\\ProgramData\\Battle.net', 'D:\\Games', 'D:\\Steam'].forEach((p) => { if (fs.existsSync(p)) roots.push(p); });
+  if (steamPath) {
+    steamLibraries(steamPath).forEach((p) => {
+      if (!fs.existsSync(p)) return;
+      if (selectedDrive) {
+        const pDrive = p.charAt(0).toUpperCase();
+        if (pDrive === selectedDrive) roots.push(p);
+      } else {
+        roots.push(p);
+      }
+    });
+  }
 
   const ctx = {
     max: deep ? 2500 : 1200,
@@ -330,7 +353,8 @@ async function handleScan(deep) {
     await walkExes(r, exes, ctx);
   }
   if (deep) {
-    for (const d of getFixedDrives()) {
+    const drivesToScan = selectedDrive ? [`${selectedDrive}:\\`] : getFixedDrives();
+    for (const d of drivesToScan) {
       if (Date.now() > ctx.deadline) break;
       await walkExes(d, exes, ctx);
     }
@@ -554,7 +578,8 @@ function createWindow() {
 
 ipcMain.handle('data:load', () => loadData());
 ipcMain.handle('data:save', (_e, data) => saveData(data));
-ipcMain.handle('games:scan', (_e, deep) => handleScan(!!deep));
+ipcMain.handle('games:scan', (_e, opts) => handleScan(opts || {}));
+ipcMain.handle('system:getDrives', () => getFixedDrives().map((d) => d.replace(/[\\:]/g, '')));
 ipcMain.handle('games:launch', (_e, game, rawArgs) => launchGame(game, rawArgs));
 ipcMain.handle('games:validate', (_e, game) => validateGame(game));
 ipcMain.handle('games:detectPaths', (_e, game) => detectPaths(game));

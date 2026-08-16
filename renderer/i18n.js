@@ -56,9 +56,14 @@ const I18N = {
     scanning: `正在扫描电脑里已装的游戏，请稍等…`,
     scanning_deep: `正在全盘扫描电脑上的游戏程序，请稍候（可能要一两分钟）…`,
     scan_save: `把勾选的收进来`,
-    scan_empty: `没有扫到游戏。可以切到「手动添加」，自己挑游戏的启动程序。`,
-    deep_label: `扫描整个电脑（更慢，但能找到更多游戏）`,
-    deep_hint: `勾选后会遍历整个系统盘，找出所有 .exe 游戏程序。`,
+    scan_filter_ph: `搜索文件名…`,
+    scan_drive_label: `扫描范围`,
+    scan_drive_all: `全盘`,
+    scan_start: `开始扫描`,
+    scan_filter_empty: `没有匹配「{q}」的结果`,
+    scan_empty: `没有扫到游戏。可以切到「手动添加」，自己挑游戏的启动程序.`,
+    deep_label: `扫描整个磁盘（更慢，但能找到更多游戏）`,
+    deep_hint: `勾选后会遍历选中的磁盘，找出所有 .exe 游戏程序。`,
 
     f_name: `游戏名`,
     f_platform: `平台`,
@@ -178,9 +183,14 @@ const I18N = {
     scanning: `Scanning installed games, please wait…`,
     scanning_deep: `Scanning the whole PC for game executables, please wait (may take a minute or two)…`,
     scan_save: `Add selected`,
+    scan_filter_ph: `Search filename…`,
+    scan_drive_label: `Scan scope`,
+    scan_drive_all: `All disks`,
+    scan_start: `Scan now`,
+    scan_filter_empty: `No results matching "{q}"`,
     scan_empty: `No games found. Switch to "Manual add" and pick the game yourself.`,
-    deep_label: `Scan the whole PC (slower, finds more games)`,
-    deep_hint: `When checked, it walks the entire system drive to find every .exe game.`,
+    deep_label: `Scan the whole disk (slower, finds more games)`,
+    deep_hint: `When checked, it walks the selected disk to find every .exe game.`,
 
     f_name: `Game name`,
     f_platform: `Platform`,
@@ -300,9 +310,14 @@ const I18N = {
     scanning: `インストールされたゲームをスキャン中…`,
     scanning_deep: `PC全体からゲームをスキャン中（1〜2分かかる場合があります）…`,
     scan_save: `選んだものを追加`,
+    scan_filter_ph: `ファイル名を検索…`,
+    scan_drive_label: `スキャン範囲`,
+    scan_drive_all: `すべてのディスク`,
+    scan_start: `スキャン開始`,
+    scan_filter_empty: `「{q}」に一致する結果はありません`,
     scan_empty: `ゲームが見つかりませんでした。「手動追加」で自分で選べます。`,
-    deep_label: `PC全体をスキャン（遅いが多く見つかる）`,
-    deep_hint: `チェックするとシステムドライブ全体を調べ、すべての .exe ゲームを見つけます。`,
+    deep_label: `ディスク全体をスキャン（遅いが多く見つかる）`,
+    deep_hint: `チェックすると選択したディスク全体を調べ、すべての .exe ゲームを見つけます。`,
 
     f_name: `ゲーム名`,
     f_platform: `プラットフォーム`,
@@ -422,9 +437,14 @@ const I18N = {
     scanning: `설치된 게임을 스캔 중입니다…`,
     scanning_deep: `PC 전체에서 게임 실행 파일을 스캔 중입니다 (1~2분 걸릴 수 있어요)…`,
     scan_save: `선택한 게임 추가`,
+    scan_filter_ph: `파일명 검색…`,
+    scan_drive_label: `스캔 범위`,
+    scan_drive_all: `전체 디스크`,
+    scan_start: `스캔 시작`,
+    scan_filter_empty: `"{q}"(와)과 일치하는 결과가 없어요`,
     scan_empty: `게임을 찾지 못했어요. "직접 추가"에서 직접 골라보세요.`,
-    deep_label: `PC 전체 스캔 (느리지만 더 많이 찾음)`,
-    deep_hint: `체크하면 시스템 드라이브 전체를 훑어 모든 .exe 게임을 찾습니다.`,
+    deep_label: `디스크 전체 스캔 (느리지만 더 많이 찾음)`,
+    deep_hint: `체크하면 선택한 디스크 전체를 훑어 모든 .exe 게임을 찾습니다.`,
 
     f_name: `게임 이름`,
     f_platform: `플랫폼`,
@@ -544,9 +564,14 @@ const I18N = {
     scanning: `Escaneando juegos instalados, espera…`,
     scanning_deep: `Escaneando todo el PC en busca de juegos, espera (puede tardar un par de minutos)…`,
     scan_save: `Añadir seleccionados`,
+    scan_filter_ph: `Buscar archivo…`,
+    scan_drive_label: `Alcance`,
+    scan_drive_all: `Todos los discos`,
+    scan_start: `Escanear ahora`,
+    scan_filter_empty: `Ningún resultado coincide con "{q}"`,
     scan_empty: `No se encontraron juegos. Cambia a "Añadir manual" y elige tú.`,
-    deep_label: `Escanear todo el PC (más lento, encuentra más)`,
-    deep_hint: `Al marcarlo, recorre toda la unidad del sistema buscando cada .exe de juego.`,
+    deep_label: `Escanear todo el disco (más lento, encuentra más)`,
+    deep_hint: `Al marcarlo, recorre el disco seleccionado buscando cada .exe de juego.`,
 
     f_name: `Nombre del juego`,
     f_platform: `Plataforma`,
@@ -666,9 +691,14 @@ const I18N = {
     scanning: `Scan des jeux installés, patientez…`,
     scanning_deep: `Scan de tout le PC à la recherche de jeux, patientez (peut prendre une ou deux minutes)…`,
     scan_save: `Ajouter la sélection`,
+    scan_filter_ph: `Rechercher un fichier…`,
+    scan_drive_label: `Portée`,
+    scan_drive_all: `Tous les disques`,
+    scan_start: `Scanner`,
+    scan_filter_empty: `Aucun résultat ne correspond à « {q} »`,
     scan_empty: `Aucun jeu trouvé. Passez en « Ajout manuel » et choisissez.`,
-    deep_label: `Scanner tout le PC (plus lent, trouve plus)`,
-    deep_hint: `Coché, il parcourt tout le disque système pour trouver chaque .exe de jeu.`,
+    deep_label: `Scanner tout le disque (plus lent, trouve plus)`,
+    deep_hint: `Coché, il parcourt le disque choisi pour trouver chaque .exe de jeu.`,
 
     f_name: `Nom du jeu`,
     f_platform: `Plateforme`,
@@ -788,9 +818,14 @@ const I18N = {
     scanning: `Installierte Spiele werden gescannt, bitte warten…`,
     scanning_deep: `Gesamter PC wird nach Spielen durchsucht, bitte warten (kann 1–2 Min dauern)…`,
     scan_save: `Auswahl hinzufügen`,
+    scan_filter_ph: `Dateiname suchen…`,
+    scan_drive_label: `Scan-Bereich`,
+    scan_drive_all: `Alle Laufwerke`,
+    scan_start: `Scannen`,
+    scan_filter_empty: `Keine Treffer für „{q}"`,
     scan_empty: `Keine Spiele gefunden. Wechsle zu „Manuell" und wähle selbst.`,
-    deep_label: `Gesamten PC scannen (langsamer, findet mehr)`,
-    deep_hint: `Wenn aktiv, wird die ganze Systempartition nach jeder .exe durchsucht.`,
+    deep_label: `Gesamtes Laufwerk scannen (langsamer, findet mehr)`,
+    deep_hint: `Wenn aktiv, wird das gewählte Laufwerk nach jeder .exe durchsucht.`,
 
     f_name: `Spielname`,
     f_platform: `Plattform`,
@@ -910,9 +945,14 @@ const I18N = {
     scanning: `جارٍ مسح الألعاب المثبّتة، انتظر…`,
     scanning_deep: `جارٍ مسح الحاسوب بالكامل بحثاً عن الألعاب، انتظر (قد يستغرق دقيقتين)…`,
     scan_save: `أضف المحدّد`,
+    scan_filter_ph: `ابحث باسم الملف…`,
+    scan_drive_label: `نطاق المسح`,
+    scan_drive_all: `كل الأقراص`,
+    scan_start: `ابدأ المسح`,
+    scan_filter_empty: `لا توجد نتائج مطابقة لـ "{q}"`,
     scan_empty: `لم يُعثر على ألعاب. بدّل إلى "إضافة يدوية" واختر بنفسك.`,
-    deep_label: `مسح الحاسوب بالكامل (أبطأ، يجد المزيد)`,
-    deep_hint: `عند التحديد يمرّ على كل قرص النظام ليجد كل ملفات .exe للألعاب.`,
+    deep_label: `مسح القرص بالكامل (أبطأ، يجد المزيد)`,
+    deep_hint: `عند التحديد يمرّ على القرص المختار ليجد كل ملفات .exe للألعاب.`,
 
     f_name: `اسم اللعبة`,
     f_platform: `المنصّة`,
@@ -1032,9 +1072,14 @@ const I18N = {
     scanning: `Verificando jogos instalados, aguarde…`,
     scanning_deep: `Varrendo o PC todo em busca de jogos, aguarde (pode levar um ou dois minutos)…`,
     scan_save: `Adicionar selecionados`,
+    scan_filter_ph: `Buscar arquivo…`,
+    scan_drive_label: `Escopo`,
+    scan_drive_all: `Todos os discos`,
+    scan_start: `Varrer agora`,
+    scan_filter_empty: `Nenhum resultado para "{q}"`,
     scan_empty: `Nenhum jogo encontrado. Vá em "Adição manual" e escolha você.`,
-    deep_label: `Varrer o PC todo (mais lento, acha mais)`,
-    deep_hint: `Se marcado, percorre todo o disco do sistema procurando cada .exe de jogo.`,
+    deep_label: `Varrer o disco todo (mais lento, acha mais)`,
+    deep_hint: `Se marcado, percorre o disco selecionado procurando cada .exe de jogo.`,
 
     f_name: `Nome do jogo`,
     f_platform: `Plataforma`,
@@ -1113,10 +1158,19 @@ function t(key, vars) {
   return s;
 }
 
+// 替换元素自己的文本，但保留内部的 input/select/button 等子元素（label 内嵌表单控件不被破坏）
+function setTextKeepChildren(el, text) {
+  if (!el.childNodes.length) { el.textContent = text; return; }
+  if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) { el.textContent = text; return; }
+  const textNode = Array.from(el.childNodes).find((n) => n.nodeType === Node.TEXT_NODE);
+  if (textNode) textNode.textContent = text;
+  else el.insertBefore(document.createTextNode(text), el.firstChild);
+}
+
 function applyI18n() {
   const lang = window.__lang || 'zh';
   document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n]').forEach((el) => { setTextKeepChildren(el, t(el.dataset.i18n)); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.setAttribute('title', t(el.dataset.i18nTitle)); });
   // 时长选项（保留数字 + 翻译单位）

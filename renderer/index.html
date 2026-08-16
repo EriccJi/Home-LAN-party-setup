@@ -144,13 +144,25 @@
         <button class="tab" data-tab="manual" data-i18n="tab_manual">手动添加</button>
       </div>
       <div id="tabScan" class="tab-body">
+        <div class="scan-controls">
+          <div class="scan-field">
+            <label data-i18n="scan_drive_label">扫描范围</label>
+            <select id="scanDrive">
+              <option value="" data-i18n="scan_drive_all">全盘</option>
+            </select>
+          </div>
+          <div class="scan-field grow">
+            <input id="scanFilter" type="text" data-i18n-ph="scan_filter_ph" placeholder="搜索文件名…">
+          </div>
+          <button id="btnStartScan" class="btn primary" data-i18n="scan_start">开始扫描</button>
+        </div>
         <p id="scanHint" class="muted small" data-i18n="scanning">正在扫描电脑里已装的游戏…</p>
         <div id="scanList" class="scan-list"></div>
         <label class="deep-check">
           <input type="checkbox" id="chkDeep">
-          <span data-i18n="deep_label">扫描整个电脑（更慢，但能找到更多游戏）</span>
+          <span data-i18n="deep_label">扫描整个磁盘（更慢，但能找到更多游戏）</span>
         </label>
-        <p class="muted small" data-i18n="deep_hint">勾选后会遍历整个系统盘，找出所有 .exe 游戏程序。</p>
+        <p class="muted small" data-i18n="deep_hint">勾选后会遍历选中的磁盘，找出所有 .exe 游戏程序。</p>
         <div class="row right"><button id="btnScanSave" class="btn primary hidden" data-i18n="scan_save">把勾选的收进来</button></div>
       </div>
       <div id="tabManual" class="tab-body hidden">
@@ -164,7 +176,7 @@
           <div class="row"><input id="mIcon" type="text" placeholder="可选的" readonly><button id="btnPickIcon" class="btn ghost" data-i18n="open">选图片</button></div>
         </label>
         <label data-i18n="f_exe">游戏启动程序
-          <div class="row"><input id="mExe" type="text" placeholder="点右边选游戏的 exe 文件"><button id="btnPickExe" class="btn ghost">选择…</button></div>
+          <div class="row"><input id="mExe" type="text" placeholder="点右边选游戏的 exe 文件"><button id="btnPickExe" class="btn ghost" data-i18n="open">选择…</button></div>
         </label>
         <div class="row right"><button id="btnManualSave" class="btn primary" data-i18n="save">保存</button></div>
       </div>

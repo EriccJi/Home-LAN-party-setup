@@ -315,6 +315,30 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .scan-item.disabled { opacity: 0.45; }
 .scan-item.disabled input { cursor: not-allowed; }
 
+.scan-controls {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+.scan-field { display: flex; flex-direction: column; gap: 6px; }
+.scan-field label { font-size: 12px; color: var(--muted); }
+.scan-field select,
+.scan-field input {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+}
+.scan-field select { padding-right: 8px; min-width: 96px; }
+.scan-field select option { background: #1a1d2a; color: var(--text); }
+.scan-field input { min-width: 140px; }
+.scan-field.grow { flex: 1; }
+
 #tabManual label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 #tabManual input[type=text], #tabManual select {
   width: 100%; margin-top: 6px;

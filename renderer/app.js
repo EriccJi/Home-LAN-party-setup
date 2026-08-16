@@ -264,18 +264,39 @@ function fmtSeconds(sec) {
 async function openAddModal() {
   show('modalAdd');
   switchTab('scan');
+  await fillScanDrives();
   if (!state.scan && !state.scanBusy) await doScan();
 }
 
-async function doScan() {
+async function fillScanDrives() {
+  const sel = document.getElementById('scanDrive');
+  const current = sel.value;
+  let drives = [];
+  try { drives = await window.api.getDrives(); } catch {}
+  // 保留第一项"全盘"
+  sel.innerHTML = `<option value="" data-i18n="scan_drive_all">${t('scan_drive_all')}</option>`;
+  for (const d of drives) {
+    const letter = d.toUpperCase().replace(/[^A-Z]/g, '');
+    if (!letter) continue;
+    const opt = document.createElement('option');
+    opt.value = letter;
+    opt.textContent = `${letter}:`;
+    sel.appendChild(opt);
+  }
+  sel.value = current && [...sel.options].some((o) => o.value === current) ? current : '';
+}
+
+async function doScan(force = false) {
+  if (state.scanBusy && !force) return;
   state.scanBusy = true;
   const deep = document.getElementById('chkDeep') && document.getElementById('chkDeep').checked;
+  const drive = document.getElementById('scanDrive') ? document.getElementById('scanDrive').value : '';
   document.getElementById('scanHint').textContent = deep ? t('scanning_deep') : t('scanning');
   document.getElementById('scanHint').classList.remove('hidden');
   document.getElementById('scanList').innerHTML = '';
   hide('btnScanSave');
   try {
-    state.scan = await window.api.scanGames(deep);
+    state.scan = await window.api.scanGames({ deep, drive });
     renderScan();
   } finally {
     state.scanBusy = false;
@@ -285,13 +306,26 @@ async function doScan() {
 function renderScan() {
   const hint = document.getElementById('scanHint');
   const listEl = document.getElementById('scanList');
-  const items = state.scan || [];
-  if (!items.length) {
+  const rawItems = state.scan || [];
+  const q = document.getElementById('scanFilter') ? document.getElementById('scanFilter').value.trim().toLowerCase() : '';
+  const items = q
+    ? rawItems.filter((it) => (it.name || '').toLowerCase().includes(q) || (it.platform || '').toLowerCase().includes(q))
+    : rawItems;
+
+  if (!rawItems.length) {
     hint.textContent = t('scan_empty');
     hint.classList.remove('hidden');
     listEl.innerHTML = '';
     return;
   }
+  if (!items.length && q) {
+    hint.textContent = t('scan_filter_empty', { q });
+    hint.classList.remove('hidden');
+    listEl.innerHTML = '';
+    show('btnScanSave');
+    return;
+  }
+
   hint.classList.add('hidden');
   listEl.innerHTML = items.map((it) => {
     const icon = it.iconPath
@@ -729,6 +763,12 @@ function bindEvents() {
     const p = await window.api.pickIcon();
     if (p) document.getElementById('mIcon').value = p;
   });
+
+  // 扫描控制
+  document.getElementById('btnStartScan').addEventListener('click', () => doScan(true));
+  document.getElementById('scanDrive').addEventListener('change', () => doScan(true));
+  document.getElementById('chkDeep').addEventListener('change', () => doScan(true));
+  document.getElementById('scanFilter').addEventListener('input', () => renderScan());
 
   // 窗口：最小化 / 关闭方式选择
   document.getElementById('btnMin').addEventListener('click', () => window.api.minimize());
