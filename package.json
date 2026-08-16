@@ -1,7 +1,7 @@
 {
   "name": "home-internet-cafe",
   "productName": "家用网吧",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "家用网吧游戏启动器：收纳电脑里各平台的游戏，点一下就能开玩",
   "main": "main.js",
   "author": "家用网吧",
